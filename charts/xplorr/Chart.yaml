@@ -2,7 +2,7 @@ apiVersion: v2
 name: xplorr
 description: Sends Kubernetes cost data to Xplorr, installing OpenCost alongside it.
 type: application
-version: 0.3.0
+version: 0.4.0
 appVersion: "1.0.0"
 home: https://xplorr.io
 icon: https://xplorr.io/brand/xplorr-avatar-500.png
@@ -15,6 +15,8 @@ keywords:
   - kubernetes
   - prometheus
   - rightsizing
+  - security
+  - trivy
 maintainers:
   - name: Xplorr
     url: https://xplorr.io
@@ -28,3 +30,10 @@ dependencies:
     version: 2.5.32
     repository: https://opencost.github.io/opencost-helm-chart
     condition: installOpenCost
+  # Security scanning, off by default (security.enabled). Trivy Operator
+  # scans workloads and writes its reports as custom resources in this
+  # cluster; the security CronJob only reads those reports and posts them.
+  - name: trivy-operator
+    version: 0.39.0
+    repository: https://aquasecurity.github.io/helm-charts
+    condition: security.enabled

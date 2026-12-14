@@ -166,8 +166,9 @@ spec:
                   done
                   {{- if .Values.clusterState.enabled }}
                   # What runs now, from the Kubernetes API: nodes with their
-                  # creation time and labels, and pods as kubectl prints them
-                  # (name and status only). Best effort: a list the API refuses
+                  # creation time, labels and kubelet Version column (Xplorr
+                  # reads it for Kubernetes end of life), and pods as kubectl
+                  # prints them (name and status only). Best effort: a list the API refuses
                   # is left out, and never stops cost collection.
                   SA=/var/run/secrets/kubernetes.io/serviceaccount
                   API="https://${KUBERNETES_SERVICE_HOST}:${KUBERNETES_SERVICE_PORT}"

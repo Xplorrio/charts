@@ -20,6 +20,7 @@ jobs:
           version: v3.19.0
 
       - run: helm repo add opencost https://opencost.github.io/opencost-helm-chart
+      - run: helm repo add aqua https://aquasecurity.github.io/helm-charts
       - run: helm dependency update charts/xplorr
 
       - name: Lint
@@ -64,6 +65,25 @@ jobs:
           ! grep -q 'INGEST_URL/state' /tmp/nostate.yaml
           ! grep -q 'serviceAccountName: xplorr-collector' /tmp/nostate.yaml
           grep -q 'automountServiceAccountToken: false' /tmp/nostate.yaml
+
+      # Off by default: no Trivy Operator and no security reporter. On, the
+      # reporter's ClusterRole may only get and list Trivy's report kinds.
+      - name: Render, security off and on
+        run: |
+          ! grep -q 'trivy-operator' /tmp/with.yaml
+          ! grep -q 'xplorr-security' /tmp/with.yaml
+          helm template xplorr charts/xplorr -n xplorr \
+            --set clusterName=ci \
+            --set xplorr.clusterId=11111111-1111-4111-8111-111111111111 \
+            --set xplorr.ingestToken=xpk8s_ci \
+            --set security.enabled=true > /tmp/security.yaml
+          grep -qF 'XPLORR_INGEST_URL/security?$1' /tmp/security.yaml
+          grep -q 'serviceAccountName: xplorr-security' /tmp/security.yaml
+          grep -q 'OPERATOR_CONCURRENT_SCAN_JOBS_LIMIT: "2"' /tmp/security.yaml
+          grep -q 'OPERATOR_BUILT_IN_TRIVY_SERVER: "true"' /tmp/security.yaml
+          grep -q 'OPERATOR_SBOM_GENERATION_ENABLED: "false"' /tmp/security.yaml
+          awk '/name: xplorr-security-reports$/{f=1} f&&/^---/{f=0} f' /tmp/security.yaml | grep -qF 'verbs: ["get", "list"]'
+          ! awk '/name: xplorr-security-reports$/{f=1} f&&/^---/{f=0} f' /tmp/security.yaml | grep -Eq 'secrets|configmaps|pods'
 
       # Off by default: without prometheus.url the collector must not know
       # Prometheus exists, so an upgrade changes nothing for existing installs.

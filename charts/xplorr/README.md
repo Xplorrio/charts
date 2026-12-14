@@ -159,6 +159,10 @@ from **Waiting for collector** to **Receiving**.
 | `xplorr.ingestBaseUrl` | `https://ingest.xplorr.io/api/v1/kubernetes/ingest` | Where to send. Change it for a self-hosted Xplorr. |
 | `xplorr.image.tag` | `8.22.0` | The `curlimages/curl` tag. Pinned on purpose. |
 | `clusterState.enabled` | `true` | Each hour, also list nodes and pods from the Kubernetes API, for node age and pods running now. Pods travel as name and status only. `false` gives the collector no Kubernetes API access. |
+| `security.enabled` | `false` | Install Trivy Operator and post its reports to Xplorr once a day, for vulnerabilities, configuration audit, exposed secrets, RBAC and infrastructure checks. |
+| `security.schedule` | `"30 4 * * *"` | When the security reports are sent, in UTC. |
+| `security.pageSize` | `20` | Reports per page sent to Xplorr. |
+| `trivy-operator.*` | built in Trivy server, 2 scan jobs at a time, no SBOM | Passed to the Trivy Operator chart unchanged. |
 | `prometheus.url` | | In-cluster Prometheus to read usage percentiles from. Empty means the collector never contacts Prometheus. |
 | `prometheus.dcgm` | `false` | Also read GPU utilisation and memory from the NVIDIA DCGM exporter. Needs `prometheus.url`. |
 | `installOpenCost` | `true` | Set to `false` if you already run OpenCost. |
@@ -185,6 +189,8 @@ rather than showing an empty page.
 | `xplorr-cluster-id` | a ConfigMap holding `CLUSTER_ID`, read by OpenCost |
 | `xplorr-ingest-token` | a Secret holding the token, unless you brought your own |
 | `xplorr-collector` | a CronJob running `curlimages/curl`, pinned |
+| `xplorr-security` | a daily CronJob with its own ServiceAccount, ClusterRole and ClusterRoleBinding that may only `get` and `list` Trivy Operator's report kinds, when `security.enabled` |
+| Trivy Operator | the operator, its Trivy server and its scan jobs, when `security.enabled` |
 | `xplorr-collector` | a ServiceAccount, ClusterRole and ClusterRoleBinding that may only `list` nodes and pods, when `clusterState.enabled` |
 
 The collector runs as user 65534 with a read-only root filesystem, drops
