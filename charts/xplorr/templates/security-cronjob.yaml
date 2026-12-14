@@ -103,8 +103,10 @@ spec:
                         -o /tmp/page.json -w '%{http_code}') || code=000
                       if [ "$code" = "404" ]; then echo "$kind is not installed, skipped"; ok=skip; break; fi
                       if [ "$code" != "200" ]; then echo "could not list $kind (HTTP $code)"; ok=0; break; fi
-                      # The list's own continue token is the last one in the body (metadata comes after items).
-                      cont=$(sed -n 's/.*"continue":"\([^"]*\)".*/\1/p' /tmp/page.json)
+                      # The list's continue token sits in metadata after items. The API server
+                      # pretty prints for curl ("continue": "..."), so allow spaces, and read only
+                      # the end of the file, since a vulnerability page can be megabytes on one line.
+                      cont=$(tail -c 4096 /tmp/page.json | sed -n 's/.*"continue": *"\([^"]*\)".*/\1/p' | tail -n 1)
                       gzip -c /tmp/page.json > /tmp/page.json.gz
                       echo "$kind page $((pages + 1)): $(wc -c < /tmp/page.json) bytes, $(wc -c < /tmp/page.json.gz) gzipped"
                       if ! post "kind=$kind&run=$RUN" @/tmp/page.json.gz; then echo "$kind page was not accepted"; ok=0; break; fi
