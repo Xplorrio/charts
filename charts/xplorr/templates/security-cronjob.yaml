@@ -1,0 +1,142 @@
+{{- if .Values.security.enabled }}
+{{/*
+The security reporter, on only with security.enabled.
+
+Once a day it lists each Trivy Operator report kind from the Kubernetes API,
+page by page (limit and continue), and posts each page gzipped and unchanged
+to Xplorr's security ingest path. When every page of a kind was accepted it
+posts done=true, so Xplorr drops reports of that kind that this run did not
+send (the workload or the finding is gone). A kind that failed part way sends
+no done, so nothing is dropped on a bad run. Its ServiceAccount may only get
+and list the report kinds. Secret values in exposed secret reports are masked
+by Trivy and dropped again by Xplorr on arrival.
+*/}}
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ include "xplorr.fullname" . }}-security
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "xplorr.labels" . | nindent 4 }}
+spec:
+  schedule: {{ .Values.security.schedule | quote }}
+  timeZone: "Etc/UTC"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  startingDeadlineSeconds: 3600
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 3600
+      ttlSecondsAfterFinished: 86400
+      template:
+        metadata:
+          labels:
+            {{- include "xplorr.labels" . | nindent 12 }}
+          {{- with .Values.xplorr.podAnnotations }}
+          annotations:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+        spec:
+          restartPolicy: Never
+          serviceAccountName: {{ include "xplorr.fullname" . }}-security
+          automountServiceAccountToken: true
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+            runAsGroup: 65534
+            fsGroup: 65534
+            seccompProfile:
+              type: RuntimeDefault
+          {{- with .Values.xplorr.nodeSelector }}
+          nodeSelector:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.xplorr.tolerations }}
+          tolerations:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.xplorr.affinity }}
+          affinity:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          containers:
+            - name: reporter
+              image: "{{ .Values.xplorr.image.repository }}:{{ .Values.xplorr.image.tag }}"
+              imagePullPolicy: {{ .Values.xplorr.image.pullPolicy }}
+              env:
+                - name: XPLORR_INGEST_URL
+                  value: {{ include "xplorr.ingestUrl" . | quote }}
+                - name: PAGE_SIZE
+                  value: {{ .Values.security.pageSize | quote }}
+                - name: XPLORR_TOKEN
+                  valueFrom:
+                    secretKeyRef:
+                      name: {{ include "xplorr.secretName" . }}
+                      key: token
+              command: ["/bin/sh", "-c"]
+              args:
+                - |
+                  set -eu
+                  SA=/var/run/secrets/kubernetes.io/serviceaccount
+                  API="https://${KUBERNETES_SERVICE_HOST}:${KUBERNETES_SERVICE_PORT}/apis/aquasecurity.github.io/v1alpha1"
+                  RUN=$(date -u +%Y%m%dT%H%M%S)
+                  failed=0
+                  post() {
+                    curl -sS --fail-with-body --max-time 120 --retry 5 --retry-delay 10 --retry-connrefused \
+                      -X POST "$XPLORR_INGEST_URL/security?$1" \
+                      -H "Authorization: Bearer $XPLORR_TOKEN" \
+                      -H "Content-Type: application/gzip" \
+                      --data-binary "$2"
+                  }
+                  for kind in vulnerabilityreports configauditreports exposedsecretreports rbacassessmentreports \
+                              clusterrbacassessmentreports infraassessmentreports clustercompliancereports; do
+                    cont=""
+                    pages=0
+                    ok=1
+                    while :; do
+                      if [ -n "$cont" ]; then set -- --data-urlencode "continue=$cont"; else set --; fi
+                      code=$(curl -sS --max-time 120 --cacert "$SA/ca.crt" \
+                        -H "Authorization: Bearer $(cat "$SA/token")" \
+                        --get "$API/$kind" --data-urlencode "limit=$PAGE_SIZE" "$@" \
+                        -o /tmp/page.json -w '%{http_code}') || code=000
+                      if [ "$code" = "404" ]; then echo "$kind is not installed, skipped"; ok=skip; break; fi
+                      if [ "$code" != "200" ]; then echo "could not list $kind (HTTP $code)"; ok=0; break; fi
+                      # The list's continue token sits in metadata after items. The API server
+                      # pretty prints for curl ("continue": "..."), so allow spaces, and read only
+                      # the end of the file, since a vulnerability page can be megabytes on one line.
+                      cont=$(tail -c 4096 /tmp/page.json | sed -n 's/.*"continue": *"\([^"]*\)".*/\1/p' | tail -n 1)
+                      gzip -c /tmp/page.json > /tmp/page.json.gz
+                      echo "$kind page $((pages + 1)): $(wc -c < /tmp/page.json) bytes, $(wc -c < /tmp/page.json.gz) gzipped"
+                      if ! post "kind=$kind&run=$RUN" @/tmp/page.json.gz; then echo "$kind page was not accepted"; ok=0; break; fi
+                      echo ""
+                      pages=$((pages + 1))
+                      [ -n "$cont" ] || break
+                    done
+                    if [ "$ok" = "1" ]; then
+                      post "kind=$kind&run=$RUN&done=true" "" || { echo "$kind done was not accepted"; failed=$((failed + 1)); }
+                      echo ""
+                    elif [ "$ok" = "0" ]; then
+                      failed=$((failed + 1))
+                    fi
+                  done
+                  rm -f /tmp/page.json /tmp/page.json.gz
+                  if [ "$failed" -gt 0 ]; then echo "$failed report kinds were not sent"; exit 1; fi
+                  echo "sent security reports to Xplorr"
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                privileged: false
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                {{- toYaml .Values.security.resources | nindent 16 }}
+              volumeMounts:
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: tmp
+              emptyDir:
+                sizeLimit: 256Mi
+{{- end }}

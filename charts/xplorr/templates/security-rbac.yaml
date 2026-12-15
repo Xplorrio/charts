@@ -1,0 +1,47 @@
+{{- if .Values.security.enabled }}
+{{/*
+The security CronJob's own identity: get and list Trivy Operator's report
+kinds, nothing else. No Secrets, ConfigMaps, pods, exec or write of any kind.
+*/}}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ include "xplorr.fullname" . }}-security
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "xplorr.labels" . | nindent 4 }}
+automountServiceAccountToken: false
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ include "xplorr.fullname" . }}-security-reports
+  labels:
+    {{- include "xplorr.labels" . | nindent 4 }}
+rules:
+  - apiGroups: ["aquasecurity.github.io"]
+    resources:
+      - vulnerabilityreports
+      - configauditreports
+      - exposedsecretreports
+      - rbacassessmentreports
+      - clusterrbacassessmentreports
+      - infraassessmentreports
+      - clustercompliancereports
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: {{ include "xplorr.fullname" . }}-security-reports
+  labels:
+    {{- include "xplorr.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: {{ include "xplorr.fullname" . }}-security-reports
+subjects:
+  - kind: ServiceAccount
+    name: {{ include "xplorr.fullname" . }}-security
+    namespace: {{ .Release.Namespace }}
+{{- end }}

@@ -68,6 +68,40 @@ xplorr:
 clusterState:
   enabled: true
 
+# Security scanning with Trivy Operator, off by default. Turned on, this
+# release installs Trivy Operator (vulnerabilities in running images,
+# configuration audit, exposed secrets in images, RBAC and infrastructure
+# assessment, compliance), and a daily CronJob reads its reports and posts
+# them to Xplorr. That CronJob has its own ServiceAccount that may only get
+# and list Trivy's report kinds: no Secrets, ConfigMaps, pods or exec. Node
+# versions for end of life come from the hourly state read above.
+security:
+  enabled: false
+  # Daily, in UTC. Give Trivy a few hours after install for its first scans.
+  schedule: "30 4 * * *"
+  # Reports per page. Vulnerability reports can be large; each page is
+  # gzipped and Xplorr accepts up to 5 MB compressed per page.
+  pageSize: 20
+  resources:
+    requests:
+      cpu: 10m
+      memory: 32Mi
+    limits:
+      cpu: 200m
+      memory: 128Mi
+
+# Passed to the Trivy Operator chart, only used when security.enabled is true.
+trivy-operator:
+  operator:
+    # One Trivy server in the cluster holds the vulnerability database, so
+    # each scan job does not download its own copy.
+    builtInTrivyServer: true
+    # At most two scan jobs at a time, to keep load on small clusters low.
+    scanJobsConcurrentLimit: 2
+    # No SBOM reports: Xplorr does not read them and they are large.
+    sbomGenerationEnabled: false
+    clusterSbomCacheEnabled: false
+
 prometheus:
   # The in-cluster address of a Prometheus that scrapes cAdvisor (kubelet)
   # and kube-state-metrics, for example
