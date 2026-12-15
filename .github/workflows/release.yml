@@ -45,6 +45,7 @@ jobs:
       - name: Fetch dependencies
         run: |
           helm repo add opencost https://opencost.github.io/opencost-helm-chart
+          helm repo add aqua https://aquasecurity.github.io/helm-charts
           helm dependency update charts/xplorr
 
       - name: Configure the committer

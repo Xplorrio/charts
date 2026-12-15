@@ -21,6 +21,7 @@ jobs:
 
       - run: helm repo add opencost https://opencost.github.io/opencost-helm-chart
       - run: helm repo add aqua https://aquasecurity.github.io/helm-charts
+      - run: helm repo add aqua https://aquasecurity.github.io/helm-charts
       - run: helm dependency update charts/xplorr
 
       - name: Lint
