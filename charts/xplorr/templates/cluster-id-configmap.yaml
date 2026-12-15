@@ -1,5 +1,5 @@
 {{- include "xplorr.validate" . -}}
-{{- if .Values.installOpenCost }}
+{{- if and .Values.cost.enabled .Values.installOpenCost }}
 {{/*
 OpenCost's CLUSTER_ID, taken from the same clusterName the operator already
 gave this release.

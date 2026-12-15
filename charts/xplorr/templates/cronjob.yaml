@@ -1,4 +1,5 @@
 {{- include "xplorr.validate" . -}}
+{{- if or .Values.cost.enabled .Values.clusterState.enabled }}
 {{/*
 The collector.
 
@@ -12,6 +13,10 @@ pods, and posts the API server's Table answers to the state ingest path:
 nodes with their creation time and labels, pods as kubectl prints them (name
 and status, no labels, annotations or specs). Turned off, no ServiceAccount
 token is mounted, as before.
+
+With cost.enabled false (a security only install), the OpenCost part is not
+rendered at all and the collector only sends cluster state. With both false
+there is no collector.
 
 With prometheus.url set, it also runs a fixed set of instant PromQL queries
 per day and posts the raw Prometheus responses, gzipped, to the usage ingest
@@ -79,8 +84,10 @@ spec:
               image: "{{ .Values.xplorr.image.repository }}:{{ .Values.xplorr.image.tag }}"
               imagePullPolicy: {{ .Values.xplorr.image.pullPolicy }}
               env:
+                {{- if .Values.cost.enabled }}
                 - name: OPENCOST_URL
                   value: {{ include "xplorr.openCostUrl" . | quote }}
+                {{- end }}
                 - name: XPLORR_INGEST_URL
                   value: {{ include "xplorr.ingestUrl" . | quote }}
                 - name: COST_WINDOW
@@ -100,6 +107,7 @@ spec:
               args:
                 - |
                   set -eu
+                  {{- if .Values.cost.enabled }}
                   # Wait for OpenCost to answer before asking it for anything.
                   #
                   # A Service with no ready endpoints refuses the connection
@@ -164,6 +172,7 @@ spec:
                     fi
                     i=$((i + 1))
                   done
+                  {{- end }}
                   {{- if .Values.clusterState.enabled }}
                   # What runs now, from the Kubernetes API: nodes with their
                   # creation time, labels and kubelet Version column (Xplorr
@@ -287,3 +296,4 @@ spec:
             - name: tmp
               emptyDir:
                 sizeLimit: 64Mi
+{{- end }}

@@ -73,6 +73,30 @@ namespaces, so an installer without that access gets a second OpenCost and
 no warning. If you install with a namespace-scoped account, check for an
 existing OpenCost yourself and set `installOpenCost=false` when there is one.
 
+## Security only, without cost
+
+To send security findings and leave cost out, turn cost off and say so for
+OpenCost too, since a Helm dependency can only follow one value:
+
+```bash
+helm upgrade --install xplorr xplorr/xplorr \
+  --namespace xplorr --create-namespace \
+  --set clusterName=prod-eks \
+  --set xplorr.clusterId=<cluster id> \
+  --set xplorr.ingestToken=<token> \
+  --set cost.enabled=false \
+  --set installOpenCost=false \
+  --set security.enabled=true
+```
+
+That installs Trivy Operator and the daily security reporter, and the hourly
+collector sends only the node and pod lists (Xplorr reads the node versions
+for Kubernetes end of life findings). No OpenCost, no `xplorr-cluster-id`
+ConfigMap, and `openCostUrl` is not needed. With `clusterState.enabled=false`
+as well there is no collector at all. Leaving `installOpenCost` at `true`, or
+setting `prometheus.url`, with cost off refuses the install with a message
+saying what to change.
+
 ## Keeping the token out of values
 
 The token in `--set` ends up in Helm's release Secret. To avoid that, put it in
@@ -158,6 +182,7 @@ from **Waiting for collector** to **Receiving**.
 | `xplorr.window` | `3d` | How far back each run sends. Re-sending replaces days rather than adding to them. |
 | `xplorr.ingestBaseUrl` | `https://ingest.xplorr.io/api/v1/kubernetes/ingest` | Where to send. Change it for a self-hosted Xplorr. |
 | `xplorr.image.tag` | `8.22.0` | The `curlimages/curl` tag. Pinned on purpose. |
+| `cost.enabled` | `true` | Read cost from OpenCost. `false` is a security only install: needs `installOpenCost=false`, and refuses `prometheus.url`. |
 | `clusterState.enabled` | `true` | Each hour, also list nodes and pods from the Kubernetes API, for node age and pods running now. Pods travel as name and status only. `false` gives the collector no Kubernetes API access. |
 | `security.enabled` | `false` | Install Trivy Operator and post its reports to Xplorr once a day, for vulnerabilities, configuration audit, exposed secrets, RBAC and infrastructure checks. |
 | `security.schedule` | `"30 4 * * *"` | When the security reports are sent, in UTC. |
@@ -165,7 +190,7 @@ from **Waiting for collector** to **Receiving**.
 | `trivy-operator.*` | built in Trivy server, 2 scan jobs at a time, no SBOM | Passed to the Trivy Operator chart unchanged. |
 | `prometheus.url` | | In-cluster Prometheus to read usage percentiles from. Empty means the collector never contacts Prometheus. |
 | `prometheus.dcgm` | `false` | Also read GPU utilisation and memory from the NVIDIA DCGM exporter. Needs `prometheus.url`. |
-| `installOpenCost` | `true` | Set to `false` if you already run OpenCost. |
+| `installOpenCost` | `true` | Set to `false` if you already run OpenCost, or with `cost.enabled=false`. |
 | `openCostUrl` | | Your OpenCost API, required when `installOpenCost` is `false`. |
 | `opencostDetectNamespaces` | `[opencost, monitoring, kube-system]` | Namespaces a real install checks for an existing `opencost` Service before installing its own. Empty list skips the check. |
 | `opencost.*` | | Passed to the [OpenCost chart](https://github.com/opencost/opencost-helm-chart) unchanged. |
@@ -185,10 +210,10 @@ rather than showing an empty page.
 
 | | |
 |---|---|
-| `opencost` | the upstream OpenCost chart, unmodified |
-| `xplorr-cluster-id` | a ConfigMap holding `CLUSTER_ID`, read by OpenCost |
+| `opencost` | the upstream OpenCost chart, unmodified, when `installOpenCost` |
+| `xplorr-cluster-id` | a ConfigMap holding `CLUSTER_ID`, read by OpenCost, when `installOpenCost` |
 | `xplorr-ingest-token` | a Secret holding the token, unless you brought your own |
-| `xplorr-collector` | a CronJob running `curlimages/curl`, pinned |
+| `xplorr-collector` | a CronJob running `curlimages/curl`, pinned, unless `cost.enabled` and `clusterState.enabled` are both off |
 | `xplorr-security` | a daily CronJob with its own ServiceAccount, ClusterRole and ClusterRoleBinding that may only `get` and `list` Trivy Operator's report kinds, when `security.enabled` |
 | Trivy Operator | the operator, its Trivy server and its scan jobs, when `security.enabled` |
 | `xplorr-collector` | a ServiceAccount, ClusterRole and ClusterRoleBinding that may only `list` nodes and pods, when `clusterState.enabled` |
