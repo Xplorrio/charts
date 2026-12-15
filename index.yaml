@@ -5,6 +5,44 @@ entries:
       artifacthub.io/license: Apache-2.0
     apiVersion: v2
     appVersion: 1.0.0
+    created: "2026-12-15T08:23:34.558822264Z"
+    dependencies:
+    - condition: installOpenCost
+      name: opencost
+      repository: https://opencost.github.io/opencost-helm-chart
+      version: 2.5.32
+    - condition: security.enabled
+      name: trivy-operator
+      repository: https://aquasecurity.github.io/helm-charts
+      version: 0.39.0
+    description: Sends Kubernetes cost data to Xplorr, installing OpenCost alongside
+      it.
+    digest: fd587db25871515f0209888270e6e6ee09d2d3fe00708d4efeabb6814d07873a
+    home: https://xplorr.io
+    icon: https://xplorr.io/brand/xplorr-avatar-500.png
+    keywords:
+    - cost
+    - finops
+    - opencost
+    - kubernetes
+    - prometheus
+    - rightsizing
+    - security
+    - trivy
+    maintainers:
+    - name: Xplorr
+      url: https://xplorr.io
+    name: xplorr
+    sources:
+    - https://github.com/Xplorrio/charts
+    type: application
+    urls:
+    - https://github.com/Xplorrio/charts/releases/download/xplorr-0.4.0/xplorr-0.4.0.tgz
+    version: 0.4.0
+  - annotations:
+      artifacthub.io/license: Apache-2.0
+    apiVersion: v2
+    appVersion: 1.0.0
     created: "2026-11-12T12:57:58.008504512Z"
     dependencies:
     - condition: installOpenCost
@@ -185,4 +223,4 @@ entries:
     urls:
     - https://github.com/Xplorrio/charts/releases/download/xplorr-0.0.1/xplorr-0.0.1.tgz
     version: 0.0.1
-generated: "2026-11-12T12:57:58.008531542Z"
+generated: "2026-12-15T08:23:34.558837255Z"
