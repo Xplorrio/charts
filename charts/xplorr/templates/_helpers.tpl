@@ -92,7 +92,7 @@ against a real conflict, which is rare, rather than a silent wrong OpenCost
 against every install, which would not be.
 */}}
 {{- define "xplorr.opencostConflictCheck" -}}
-{{- if .Values.installOpenCost -}}
+{{- if and .Values.cost.enabled .Values.installOpenCost -}}
 {{- $found := list -}}
 {{- range $ns := .Values.opencostDetectNamespaces -}}
 {{- if ne $ns $.Release.Namespace -}}
@@ -130,6 +130,12 @@ value is one readable sentence rather than a template error forty lines down.
 {{- end -}}
 {{- if and .Values.prometheus.url (not (regexMatch "^https?://[^\\s]+$" .Values.prometheus.url)) -}}
 {{- fail "\n\nprometheus.url must be an http or https address, for example http://prometheus-server.monitoring.svc.cluster.local:80\n" -}}
+{{- end -}}
+{{- if and (not .Values.cost.enabled) .Values.installOpenCost -}}
+{{- fail "\n\ncost.enabled is false but installOpenCost is true.\n\ninstallOpenCost is only for cost. Add --set installOpenCost=false\n" -}}
+{{- end -}}
+{{- if and (not .Values.cost.enabled) .Values.prometheus.url -}}
+{{- fail "\n\ncost.enabled is false but prometheus.url is set.\n\nUsage percentiles from Prometheus are for cost right sizing. Drop prometheus.url, or turn cost back on.\n" -}}
 {{- end -}}
 {{- include "xplorr.opencostConflictCheck" . -}}
 {{- end -}}

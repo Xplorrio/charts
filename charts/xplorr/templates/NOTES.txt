@@ -1,6 +1,18 @@
 {{ .Values.clusterName }} is installed.
+{{- $collector := or .Values.cost.enabled .Values.clusterState.enabled }}
 
-{{ if .Values.installOpenCost -}}
+{{ if not .Values.cost.enabled -}}
+Cost is off (cost.enabled=false): no OpenCost and no cost collection.
+{{- if .Values.clusterState.enabled }} The
+collector only sends the node and pod lists each hour.
+{{- end }}
+{{- if .Values.security.enabled }}
+Trivy Operator and the daily security reporter are installed.
+{{- end }}
+{{- if not (or .Values.clusterState.enabled .Values.security.enabled) }}
+clusterState and security are off too, so nothing is sent to Xplorr.
+{{- end }}
+{{- else if .Values.installOpenCost -}}
 OpenCost was installed with this release, reporting as CLUSTER_ID
 "{{ .Values.clusterName }}". It takes a minute or so to come up. Wait for it
 before running anything, because a Service with no ready endpoints refuses
@@ -12,7 +24,7 @@ OpenCost was not installed by this release. The collector reads
 {{ include "xplorr.openCostUrl" . }}, and waits for it to answer before
 sending anything.
 {{- end }}
-
+{{ if $collector }}
 The collector runs on the schedule {{ .Values.xplorr.schedule }} (UTC), so the
 first send is otherwise up to an hour away. Run it now instead:
 
@@ -23,13 +35,21 @@ first send is otherwise up to an hour away. Run it now instead:
 
 A run that worked ends with "sent to Xplorr". The console then moves this
 cluster from "Waiting for collector" to "Receiving", which can take a minute.
+{{ end }}
+{{- if .Values.security.enabled }}
+The security reporter runs on the schedule {{ .Values.security.schedule }} (UTC).
+Give Trivy Operator a few hours for its first scans, then send now with:
 
+  kubectl -n {{ .Release.Namespace }} create job xplorr-security-first-run \
+    --from=cronjob/{{ include "xplorr.fullname" . }}-security
+{{ end }}
 {{ if .Values.xplorr.ingestToken -}}
 The ingest token is in this release's values, which means it is in Helm's
 release Secret and in whatever holds your values file. To keep it out of both,
 put it in a Secret under the key `token` and reinstall with
 --set xplorr.existingSecret=<name> instead.
 {{- end }}
+{{- if .Values.cost.enabled }}
 
 Cost is reported by namespace, controller, pod and label, with idle capacity
 kept separate. OpenCost prices at public on-demand rates until you give it
@@ -37,6 +57,7 @@ your cloud pricing details, so reserved, savings plan and spot discounts will
 not show until you do:
 
   https://www.opencost.io/docs/configuration/
+{{- end }}
 
 {{ if .Values.prometheus.url -}}
 Usage percentiles are read from {{ .Values.prometheus.url }}{{ if .Values.prometheus.dcgm }}, with GPU

@@ -56,15 +56,25 @@ xplorr:
   affinity: {}
   podAnnotations: {}
 
-# Usage percentiles from your own Prometheus, for right sizing from P95
-# rather than from averages. Off by default: with url empty the collector
-# does exactly what it did before and never talks to Prometheus.
-# Also read what runs now from the Kubernetes API each hour: every node with
+# Cost from OpenCost, on by default. Set false for a security only install:
+# the collector then never reads OpenCost (openCostUrl is not needed) and
+# sends only the cluster state below, and nothing cost related is installed.
+# OpenCost is a chart dependency switched by installOpenCost, which Helm
+# cannot tie to this value, so set installOpenCost=false as well; the chart
+# refuses the install if you do not. prometheus.url is cost data too and is
+# refused with cost off. A security only install:
+#
+#   --set cost.enabled=false --set installOpenCost=false --set security.enabled=true
+cost:
+  enabled: true
+
+# Read what runs now from the Kubernetes API each hour: every node with
 # its creation time, instance type and pool, and pods as kubectl prints them
 # (name and status only, no labels, annotations or specs). Xplorr uses it for
 # node age and the count of pods running now. The collector gets its own
 # ServiceAccount that may only list nodes and pods. Set false to keep the
-# collector without any Kubernetes API access.
+# collector without any Kubernetes API access. With cost.enabled false this
+# is all the collector does, and setting both false installs no collector.
 clusterState:
   enabled: true
 
@@ -102,6 +112,10 @@ trivy-operator:
     sbomGenerationEnabled: false
     clusterSbomCacheEnabled: false
 
+# Usage percentiles from your own Prometheus, for right sizing from P95
+# rather than from averages. Off by default: with url empty the collector
+# does exactly what it did before and never talks to Prometheus. Needs
+# cost.enabled.
 prometheus:
   # The in-cluster address of a Prometheus that scrapes cAdvisor (kubelet)
   # and kube-state-metrics, for example
@@ -120,6 +134,7 @@ prometheus:
 # Install OpenCost as part of this release.
 #
 # Turn it off if you already run OpenCost, and set openCostUrl to its service.
+# It must be false when cost.enabled is false.
 installOpenCost: true
 
 # Your existing OpenCost API, used only when installOpenCost is false.
