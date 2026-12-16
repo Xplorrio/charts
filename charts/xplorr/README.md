@@ -81,13 +81,14 @@ OpenCost too, since a Helm dependency can only follow one value:
 ```bash
 helm upgrade --install xplorr xplorr/xplorr \
   --namespace xplorr --create-namespace \
-  --set clusterName=prod-eks \
   --set xplorr.clusterId=<cluster id> \
   --set xplorr.ingestToken=<token> \
   --set cost.enabled=false \
   --set installOpenCost=false \
   --set security.enabled=true
 ```
+
+clusterName is not needed here: it only names the cluster to OpenCost.
 
 That installs Trivy Operator and the daily security reporter, and the hourly
 collector sends only the node and pod lists (Xplorr reads the node versions

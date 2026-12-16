@@ -1,4 +1,4 @@
-{{ .Values.clusterName }} is installed.
+{{ .Values.clusterName | default "The Xplorr chart" }} is installed.
 {{- $collector := or .Values.cost.enabled .Values.clusterState.enabled }}
 
 {{ if not .Values.cost.enabled -}}

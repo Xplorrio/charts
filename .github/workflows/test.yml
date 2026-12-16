@@ -89,6 +89,8 @@ jobs:
       # cost.enabled=false is a security only install: no OpenCost and no
       # CLUSTER_ID ConfigMap, no openCostUrl needed, and the collector only
       # sends cluster state. With cluster state off too, there is no collector.
+      # clusterName only names the cluster to OpenCost, so security only does
+      # not need it (the second render leaves it out).
       - name: Render, security only
         run: |
           helm template xplorr charts/xplorr -n xplorr \
@@ -102,7 +104,6 @@ jobs:
           grep -qF 'POST "$XPLORR_INGEST_URL/state"' /tmp/seconly.yaml
           grep -q 'name: xplorr-security$' /tmp/seconly.yaml
           helm template xplorr charts/xplorr -n xplorr \
-            --set clusterName=ci \
             --set xplorr.clusterId=11111111-1111-4111-8111-111111111111 \
             --set xplorr.ingestToken=xpk8s_ci \
             --set cost.enabled=false --set installOpenCost=false \
