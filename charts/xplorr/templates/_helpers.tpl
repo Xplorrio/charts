@@ -122,7 +122,7 @@ value is one readable sentence rather than a template error forty lines down.
 {{- if and .Values.xplorr.ingestToken .Values.xplorr.existingSecret -}}
 {{- fail "\n\nBoth xplorr.ingestToken and xplorr.existingSecret are set, and they are alternatives. Keep whichever one holds the token you want used.\n" -}}
 {{- end -}}
-{{- if not .Values.clusterName -}}
+{{- if and .Values.cost.enabled (not .Values.clusterName) -}}
 {{- fail "\n\nclusterName is not set.\n\nIt is the name this cluster reports under, and it is given to OpenCost as its CLUSTER_ID. Install with --set clusterName=<name>.\n" -}}
 {{- end -}}
 {{- if and .Values.prometheus.dcgm (not .Values.prometheus.url) -}}
