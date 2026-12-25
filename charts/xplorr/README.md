@@ -182,7 +182,7 @@ from **Waiting for collector** to **Receiving**.
 | `xplorr.schedule` | `0 * * * *` | How often to send, in UTC. |
 | `xplorr.window` | `3d` | How far back each run sends. Re-sending replaces days rather than adding to them. |
 | `xplorr.ingestBaseUrl` | `https://ingest.xplorr.io/api/v1/kubernetes/ingest` | Where to send. Change it for a self-hosted Xplorr. |
-| `xplorr.image.tag` | `8.22.0` | The `curlimages/curl` tag. Pinned on purpose. |
+| `xplorr.image.tag` | `8.24.0` | The `curlimages/curl` tag. Pinned on purpose. |
 | `cost.enabled` | `true` | Read cost from OpenCost. `false` is a security only install: needs `installOpenCost=false`, and refuses `prometheus.url`. |
 | `clusterState.enabled` | `true` | Each hour, also list nodes and pods from the Kubernetes API, for node age and pods running now. Pods travel as name and status only. `false` gives the collector no Kubernetes API access. |
 | `security.enabled` | `false` | Install Trivy Operator and post its reports to Xplorr once a day, for vulnerabilities, configuration audit, exposed secrets, RBAC and infrastructure checks. |
