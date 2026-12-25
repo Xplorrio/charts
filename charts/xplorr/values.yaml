@@ -39,7 +39,7 @@ xplorr:
   # binary in here to review.
   image:
     repository: curlimages/curl
-    tag: "8.22.0"
+    tag: "8.24.0"
     pullPolicy: IfNotPresent
 
   resources:

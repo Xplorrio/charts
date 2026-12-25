@@ -160,7 +160,7 @@ jobs:
           for f in /tmp/with.yaml /tmp/prom.yaml /tmp/seconly.yaml; do
             awk '/^                - \|$/{f=1;next} f&&/^              securityContext:/{f=0} f{sub(/^                  /,""); print}' "$f" > /tmp/script.sh
             test -s /tmp/script.sh
-            docker run --rm -v /tmp/script.sh:/script.sh curlimages/curl:8.22.0 sh -n /script.sh
+            docker run --rm -v /tmp/script.sh:/script.sh curlimages/curl:8.24.0 sh -n /script.sh
           done
 
       # A missing value has to say what to do about it, since that message is
@@ -228,7 +228,7 @@ jobs:
       # a pod's stream races the image pull in CI.
       - name: That address actually serves OpenCost
         run: |
-          kubectl -n xplorr run probe --restart=Never --image=curlimages/curl:8.22.0 --command -- \
+          kubectl -n xplorr run probe --restart=Never --image=curlimages/curl:8.24.0 --command -- \
             curl -sS --fail --max-time 30 --retry 10 --retry-delay 5 --retry-connrefused \
             -o /dev/null http://opencost.xplorr.svc.cluster.local:9003/healthz
           kubectl -n xplorr wait --for=jsonpath='{.status.phase}'=Succeeded pod/probe --timeout=3m || {
