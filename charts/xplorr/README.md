@@ -215,7 +215,7 @@ rather than showing an empty page.
 | `xplorr-cluster-id` | a ConfigMap holding `CLUSTER_ID`, read by OpenCost, when `installOpenCost` |
 | `xplorr-ingest-token` | a Secret holding the token, unless you brought your own |
 | `xplorr-collector` | a CronJob running `curlimages/curl`, pinned, unless `cost.enabled` and `clusterState.enabled` are both off |
-| `xplorr-security` | a daily CronJob with its own ServiceAccount, ClusterRole and ClusterRoleBinding that may only `get` and `list` Trivy Operator's report kinds, when `security.enabled` |
+| `xplorr-security` | a daily CronJob with its own ServiceAccount, ClusterRole and ClusterRoleBinding that may only `get` and `list` Trivy Operator's report kinds and `list` role bindings, when `security.enabled` |
 | Trivy Operator | the operator, its Trivy server and its scan jobs, when `security.enabled` |
 | `xplorr-collector` | a ServiceAccount, ClusterRole and ClusterRoleBinding that may only `list` nodes and pods, when `clusterState.enabled` |
 

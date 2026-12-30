@@ -83,7 +83,8 @@ clusterState:
 # configuration audit, exposed secrets in images, RBAC and infrastructure
 # assessment, compliance), and a daily CronJob reads its reports and posts
 # them to Xplorr. That CronJob has its own ServiceAccount that may only get
-# and list Trivy's report kinds: no Secrets, ConfigMaps, pods or exec. Node
+# and list Trivy's report kinds and list role bindings (who is bound to which
+# role): no Secrets, ConfigMaps, pods or exec. Node
 # versions for end of life come from the hourly state read above.
 security:
   enabled: false

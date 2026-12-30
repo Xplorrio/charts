@@ -68,7 +68,8 @@ jobs:
           grep -q 'automountServiceAccountToken: false' /tmp/nostate.yaml
 
       # Off by default: no Trivy Operator and no security reporter. On, the
-      # reporter's ClusterRole may only get and list Trivy's report kinds.
+      # reporter's ClusterRole may only get and list Trivy's report kinds and
+      # list role bindings.
       - name: Render, security off and on
         run: |
           ! grep -q 'trivy-operator' /tmp/with.yaml
@@ -84,6 +85,7 @@ jobs:
           grep -q 'OPERATOR_BUILT_IN_TRIVY_SERVER: "true"' /tmp/security.yaml
           grep -q 'OPERATOR_SBOM_GENERATION_ENABLED: "false"' /tmp/security.yaml
           awk '/name: xplorr-security-reports$/{f=1} f&&/^---/{f=0} f' /tmp/security.yaml | grep -qF 'verbs: ["get", "list"]'
+          grep -A2 'apiGroups: \["rbac.authorization.k8s.io"\]' /tmp/security.yaml | grep -F -A1 'resources: ["clusterrolebindings", "rolebindings"]' | grep -qF 'verbs: ["list"]'
           ! awk '/name: xplorr-security-reports$/{f=1} f&&/^---/{f=0} f' /tmp/security.yaml | grep -Eq 'secrets|configmaps|pods'
 
       # cost.enabled=false is a security only install: no OpenCost and no
