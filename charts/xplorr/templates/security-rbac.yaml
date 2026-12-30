@@ -1,7 +1,7 @@
 {{- if .Values.security.enabled }}
 {{/*
 The security CronJob's own identity: get and list Trivy Operator's report
-kinds, nothing else. No Secrets, ConfigMaps, pods, exec or write of any kind.
+kinds, and list role bindings (who is bound to which role). No Secrets, ConfigMaps, pods, exec or write of any kind.
 */}}
 apiVersion: v1
 kind: ServiceAccount
@@ -29,6 +29,9 @@ rules:
       - infraassessmentreports
       - clustercompliancereports
     verbs: ["get", "list"]
+  - apiGroups: ["rbac.authorization.k8s.io"]
+    resources: ["clusterrolebindings", "rolebindings"]
+    verbs: ["list"]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
