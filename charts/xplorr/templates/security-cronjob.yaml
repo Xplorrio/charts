@@ -88,6 +88,7 @@ spec:
                     curl -sS --fail-with-body --max-time 120 --retry 5 --retry-delay 10 --retry-connrefused \
                       -X POST "$XPLORR_INGEST_URL/security?$1" \
                       -H "Authorization: Bearer $XPLORR_TOKEN" \
+                      -H "X-Xplorr-Chart-Version: {{ .Chart.Version }}" \
                       -H "Content-Type: application/gzip" \
                       --data-binary "$2"
                   }
